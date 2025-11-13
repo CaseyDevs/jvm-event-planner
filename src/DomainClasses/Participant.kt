@@ -1,6 +1,6 @@
 package DomainClasses
 
-class Participant (var name: String, val events: Array<Event>){
+class Participant (var name: String){
 
     fun setName() {
      //
