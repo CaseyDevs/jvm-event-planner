@@ -1,12 +1,11 @@
 package DomainClasses
 
-class Participant (var name: String){
+class Participant (){
+    // ADD RANDOM NAME & MAKE SURE EACH ID IS UNIQUE?
 
-    fun setName() {
-     //
-    }
+    val id = (0..1000).random();
 
-    fun getName() {
-        //
+    fun getId(): Int {
+        return id;
     }
 }
