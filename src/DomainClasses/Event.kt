@@ -1,7 +1,7 @@
 package DomainClasses
 
 class Event(val name: String, val eventType: String, val address: String,
-            val startTime: String, val endTime: String, val venue: Venue) {
+            var startTime: String, val endTime: String, val venue: Venue) {
 
     // Dynamic list of participant
     val participants: MutableList<Participant> = mutableListOf()
@@ -21,6 +21,10 @@ class Event(val name: String, val eventType: String, val address: String,
     fun addParticipant() {
         val newParticipant = Participant();
         participants.add(newParticipant);
+    }
+
+    fun updateStartTime(newStartTime: String) {
+        this.startTime = newStartTime;
     }
 
 }
