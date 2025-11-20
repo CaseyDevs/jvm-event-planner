@@ -10,10 +10,6 @@ class Event(val name: String, val eventType: String, val address: String,
         return "$name, $eventType, $address, $participants"
     }
 
-    fun getVenue(): Venue {
-        return venue;
-    }
-
     /*
     * Create a new instance of participant.
     * Add the new participant to the list.
