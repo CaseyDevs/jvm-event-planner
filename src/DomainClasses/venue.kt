@@ -6,6 +6,6 @@ class Venue(
     val capacity: Int
 ) {
     override fun toString(): String {
-        return "$name, $address (capacity: $capacity)"
+        return "name: $name, address: $address, capacity: $capacity"
     }
 }
