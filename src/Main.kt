@@ -5,16 +5,12 @@ import DomainClasses.Venue
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 fun main() {
-    val participent = Participant()
-    val array = arrayOf(participent)
-
-    val event = Event("party", "party", "london", array, "10.30", "11.30")
-    println(event.toString())
 
     val venue = Venue("Main Hall", "London", capacity = 50)
+    val event = Event("party", "party", "london", "10.30", "11.30", venue )
+    println(event.toString())
+
 
     println("Venue: $venue")
-    println("Number of participants: ${array.size}")
-    println("Within capacity: ${array.size <= venue.capacity}")
 
 }
