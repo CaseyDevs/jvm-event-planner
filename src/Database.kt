@@ -3,13 +3,14 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 object Database {
-    private const val URL = "jdbc:sqlite:data/events.db"
+    private const val URL = "jdbc:sqlite:data/events.db" // DO NOT CHANGE - This is our local db url
 
     // Run on objects first use
     init {
         createSchema();
     }
 
+    // Connect to SQLite db
     fun getConnection(): Connection = DriverManager.getConnection(URL)
 
     // Encapsulate schema creation
