@@ -4,23 +4,32 @@ class Event(val name: String, val eventType: String, val address: String,
             var startTime: String, val endTime: String, val venue: Venue) {
 
     // Dynamic list of participant
-    val participants: MutableList<Participant> = mutableListOf()
-
-    override fun toString():String {
-        return "$name, $eventType, $address, $participants"
-    }
+    private val participants: MutableList<Participant> = mutableListOf()
 
     /*
     * Create a new instance of participant.
     * Add the new participant to the list.
+    * Returns true if added, false if the event is full.
     */
-    fun addParticipant() {
-        val newParticipant = Participant();
-        participants.add(newParticipant);
+    fun addParticipant(participant: Participant): Boolean {
+        return if (participants.size < venue.capacity) {
+            participants.add(participant)
+            true
+        } else {
+            false
+        }
     }
+
+    fun getParticipants(): List<Participant> = participants.toList()
 
     fun updateStartTime(newStartTime: String) {
         this.startTime = newStartTime;
+    }
+
+    override fun toString(): String {
+        return "$name ($eventType) at ${venue.name} " +
+                "from $startTime to $endTime, " +
+                "participants: ${participants.size}/${venue.capacity}"
     }
 
 }
