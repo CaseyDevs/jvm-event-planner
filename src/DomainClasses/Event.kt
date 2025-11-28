@@ -1,7 +1,12 @@
 package DomainClasses
 
-class Event(val name: String, val eventType: String,
-            var startTime: String, val endTime: String, val venue: Venue) {
+class Event(val name: String,
+            val eventType: String,
+            var startTime: String,
+            val endTime: String,
+            val venue: Venue,
+            val id: Long? = null
+) {
 
     // Dynamic list of participant
     private val participants: MutableList<Participant> = mutableListOf()
