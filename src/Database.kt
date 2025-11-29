@@ -26,15 +26,18 @@ object Database {
                         event_name TEXT NOT NULL,
                         event_type TEXT NOT NULL,
                         start_time TEXT NOT NULL,
-                        end_time TEXT NOT NULL
+                        end_time TEXT NOT NULL,
+                        venue_id INTEGER NOT NULL,
+                        FOREIGN KEY (venue_id) REFERENCES venues(id)
                     );
                     """.trimIndent()
-                )
+                                )
+
 
                 stmt.execute(
                     """
                     CREATE TABLE IF NOT EXISTS venues (
-                        id INTEGER PRIMARY KEY
+                        id INTEGER PRIMARY KEY,
                         venue_name TEXT NOT NULL,
                         venue_address TEXT NOT NULL,
                         venue_capacity INTEGER NOT NULL
@@ -56,7 +59,9 @@ object Database {
                     CREATE TABLE IF NOT EXISTS event_participants (
                         event_id INTEGER NOT NULL,
                         participant_id INTEGER NOT NULL,
-                        PRIMARY KEY (event_id, participant_id)
+                        PRIMARY KEY (event_id, participant_id),
+                        FOREIGN KEY (event_id) REFERENCES events(id),
+                        FOREIGN KEY (participant_id) REFERENCES participants(id)
                     );
                     """.trimIndent()
                 )

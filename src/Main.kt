@@ -2,24 +2,48 @@ import DomainClasses.Event
 import DomainClasses.Participant
 import DomainClasses.Venue
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 fun main() {
 
+    // Initialize repositories
+    val venueRepository = JdbcVenueRepository()
+    val participantRepository = JdbcParticipantRepository()
+    val eventRepository = JdbcEventRepository(participantRepository, venueRepository)
+
+    // Create a Venue
     val venue = Venue("Main Hall", "London", capacity = 2)
 
-    val event = Event("party", "social", "london", "10.30", "11.30", venue )
+    // Save the venue into the database
+    val savedVenue = venueRepository.save(venue)
+    println("Saved venue: $savedVenue")
 
-    val p1 = Participant("Sukhi")
-    val p2 = Participant("Alex")
-    val p3 = Participant("Third Person")
+    // Create an Event referencing the savedVenue
+    val event = Event("Party 2", "Social", "12:30", "16:30", savedVenue)
 
+    // Create and save Participants (so they have IDs)
+    val p1 = participantRepository.save(Participant("Sukhi"))
+    val p2 = participantRepository.save(Participant("Alex"))
+    val p3 = participantRepository.save(Participant("Third Person"))
+
+    // Add Participants to the event
     println("Adding p1: ${event.addParticipant(p1)}")  // true
     println("Adding p2: ${event.addParticipant(p2)}")  // true
-    println("Adding p3: ${event.addParticipant(p3)}")  // false, full
+    println("Adding p3: ${event.addParticipant(p3)}")  // false, event is full
 
-    println(event.toString())
-    println("Participants: ${event.getParticipants()}")
+    println("Event before saving: $event")
 
+    // Save the event (which will link to participants via event_participants)
+    val savedEvent = eventRepository.save(event)
+    println("Saved event: $savedEvent")
 
+    // Retrieve and print event from the database
+    val loadedEvent = eventRepository.findById(savedEvent.id!!)
+    println("Loaded event: $loadedEvent")
+
+    // Retrieve and print all events
+    println("All events in DB:")
+    eventRepository.findAll().forEach { println(it) }
+
+    // Retrieve and print all venues
+    println("All venues in DB:")
+    venueRepository.findAll().forEach { println(it) }
 }
