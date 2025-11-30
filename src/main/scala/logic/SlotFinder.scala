@@ -42,7 +42,4 @@ object SlotFinder {
 
     suitableVenues.headOption
   }
-  def testSlotFinder() = {
-    println("SlotFinder is working!")
-  }
 }
