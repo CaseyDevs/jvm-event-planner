@@ -25,8 +25,7 @@ object Database {
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         event_name TEXT NOT NULL,
                         event_type TEXT NOT NULL,
-                        start_time TEXT NOT NULL,
-                        end_time TEXT NOT NULL,
+                        eventDate TEXT NOT NULL,
                         venue_id INTEGER NOT NULL,
                         FOREIGN KEY (venue_id) REFERENCES venues(id)
                     );

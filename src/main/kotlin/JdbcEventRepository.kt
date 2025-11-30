@@ -2,6 +2,7 @@ import domainclasses.Event
 import domainclasses.Participant
 import domainclasses.Venue
 import java.sql.Statement
+import java.time.LocalDate
 
 class JdbcEventRepository(
     private val participantRepository: ParticipantRepository,
@@ -21,8 +22,8 @@ class JdbcEventRepository(
         val savedVenue = venueRepository.save(event.venue)
 
         val sql = """
-            INSERT INTO events (event_name, event_type, start_time, end_time, venue_id)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO events (event_name, event_type, eventDate, venue_id)
+            VALUES (?, ?, ?, ?)
         """.trimIndent()
 
         Database.getConnection().use { conn ->
@@ -31,9 +32,8 @@ class JdbcEventRepository(
             conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS).use { ps ->
                 ps.setString(1, event.name)
                 ps.setString(2, event.eventType)
-                ps.setString(3, event.startTime)
-                ps.setString(4, event.endTime)
-                ps.setLong(5, savedVenue.id!!) // use the saved venue ID
+                ps.setString(3, event.eventDate.toString())
+                ps.setLong(4, savedVenue.id!!) // use the saved venue ID
 
                 ps.executeUpdate()
 
@@ -63,8 +63,7 @@ class JdbcEventRepository(
             val savedEvent = Event(
                 name = event.name,
                 eventType = event.eventType,
-                startTime = event.startTime,
-                endTime = event.endTime,
+                eventDate = event.eventDate,
                 venue = savedVenue,
                 id = eventId
             )
@@ -81,7 +80,7 @@ class JdbcEventRepository(
 
         val sql = """
             UPDATE events
-            SET event_name = ?, event_type = ?, start_time = ?, end_time = ?, venue_id = ?
+            SET event_name = ?, event_type = ?, eventDate = ?, venue_id = ?
             WHERE id = ?
         """.trimIndent()
 
@@ -90,10 +89,9 @@ class JdbcEventRepository(
             conn.prepareStatement(sql).use { ps ->
                 ps.setString(1, event.name)
                 ps.setString(2, event.eventType)
-                ps.setString(3, event.startTime)
-                ps.setString(4, event.endTime)
-                ps.setLong(5, savedVenue.id!!)
-                ps.setLong(6, event.id!!)
+                ps.setString(3, event.eventDate.toString())
+                ps.setLong(4, savedVenue.id!!)
+                ps.setLong(5, event.id!!)
                 ps.executeUpdate()
             }
 
@@ -120,8 +118,7 @@ class JdbcEventRepository(
             val updatedEvent = Event(
                 name = event.name,
                 eventType = event.eventType,
-                startTime = event.startTime,
-                endTime = event.endTime,
+                eventDate = event.eventDate,
                 venue = savedVenue,
                 id = event.id
             )
@@ -132,7 +129,7 @@ class JdbcEventRepository(
     }
 
     override fun findById(id: Long): Event? {
-        val sql = "SELECT id, event_name, event_type, start_time, end_time, venue_id FROM events WHERE id = ?"
+        val sql = "SELECT id, event_name, event_type, eventDate, venue_id FROM events WHERE id = ?"
 
         Database.getConnection().use { conn ->
             conn.prepareStatement(sql).use { ps ->
@@ -150,8 +147,7 @@ class JdbcEventRepository(
                     val event = Event(
                         name = rs.getString("event_name"),
                         eventType = rs.getString("event_type"),
-                        startTime = rs.getString("start_time"),
-                        endTime = rs.getString("end_time"),
+                        eventDate = LocalDate.parse(rs.getString("eventDate")),
                         venue = venue,
                         id = eventId
                     )

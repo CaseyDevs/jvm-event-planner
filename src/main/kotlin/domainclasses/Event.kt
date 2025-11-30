@@ -1,9 +1,9 @@
 package domainclasses
+import java.time.LocalDate
 
 class Event(val name: String,
             val eventType: String,
-            var startTime: String,
-            val endTime: String,
+            var eventDate: LocalDate,
             val venue: Venue,
             val id: Long? = null
 ) {
@@ -27,13 +27,13 @@ class Event(val name: String,
 
     fun getParticipants(): List<Participant> = participants.toList()
 
-    fun updateStartTime(newStartTime: String) {
-        this.startTime = newStartTime;
+    fun updateDate(newDate: LocalDate) {
+        this.eventDate = newDate;
     }
 
     override fun toString(): String {
         return "$name ($eventType) at ${venue.name} " +
-                "from $startTime to $endTime, " +
+                "date: $eventDate, " +
                 "participants: ${participants.size}/${venue.capacity}"
     }
 

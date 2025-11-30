@@ -1,6 +1,7 @@
 import domainclasses.Event
 import domainclasses.Participant
 import domainclasses.Venue
+import java.time.LocalDate
 
 
 fun main() {
@@ -12,14 +13,21 @@ fun main() {
     val eventRepository = JdbcEventRepository(participantRepository, venueRepository)
 
     // Create a Venue
-    val venue1 = Venue("Main Hall", "London", capacity = 2)
+    val venue1 = Venue("Main Hall", "London", capacity = 10)
+    val venue2 = Venue("second Hall", "London", capacity = 20)
+    val venue3 = Venue("third Hall", "London", capacity = 25)
+    val venue4 = Venue("fourth Hall", "London", capacity = 50)
 
     // Save the venue into the database
     val savedVenue = venueRepository.save(venue1)
     println("Saved venue: $savedVenue")
 
     // Create an Event referencing the savedVenue
-    val event = Event("Party 2", "Social", "12:30", "16:30", savedVenue)
+    val event = Event("Party 2", "Social", LocalDate.now(), savedVenue)
+    val event1 = Event("event 1", "Social", LocalDate.of(2025, 12,3), venue4)
+    val event2 = Event("event 2", "Social", LocalDate.of(2025, 12,4), venue2)
+    val event3 = Event("event 3", "Social", LocalDate.of(2025, 12,5), venue3)
+    val event4 = Event("event 4", "Social", LocalDate.now(), venue1)
 
     // Create and save Participants (so they have IDs)
     val p1 = participantRepository.save(Participant("Sukhi"))
@@ -51,21 +59,15 @@ fun main() {
 
 
     try {
-        // 1. Find the Scala object (Scala objects have a static field called MODULE$)
         val scalaClass = Class.forName("logic.SlotFinder$")
         val scalaObject = scalaClass.getField("MODULE$").get(null)
 
-        // 2. Create the arguments (Convert Kotlin ArrayList to a standard Java List if needed)
-        val venuesList = listOf(venue1)
+        val venuesList = listOf(venue1, venue2, venue3, venue4)
+        val eventsList = listOf(event1, event2, event3, event4)
 
-        // 3. Find the method 'findFirstAvailableVenue'
-        // Note: ensure your Scala method accepts java.util.List or similar.
-        // If your Scala method takes a Scala List, you might need "scala.jdk.CollectionConverters" in Scala.
-        // For now, let's assume it takes a generic Object or Java List for simplicity.
-        val method = scalaClass.getMethod("findFirstAvailableVenue", List::class.java, Int::class.javaPrimitiveType)
+        val method = scalaClass.getMethod("findFirstAvailableVenue", List::class.java, List::class.java, Int::class.javaPrimitiveType)
 
-        // 4. Invoke the method
-        val result = method.invoke(scalaObject, venuesList, 1)
+        val result = method.invoke(scalaObject, venuesList, eventsList, 1)
 
         println("Result from Scala: $result")
 
