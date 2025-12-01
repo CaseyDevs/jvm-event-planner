@@ -84,7 +84,13 @@ fun main() {
     val eventTypes = listOf("Social", "Networking", "Education", "Business")
     for (i in 1..100){
         // In this for loop, we create 100 random events with random names, types, and dates. The dates ranges between today and 30 days from today.
-        eventRepo.save(Event(eventNames.random(), eventTypes.random(), LocalDate.now().plusDays(((0..30).random()).toLong())))
+        eventRepo.save(Event(
+            eventNames.random(),
+            eventTypes.random(),
+            LocalDate.now().plusDays(((0..30).random()).toLong()),
+            capacity = (10..100).random()
+            )
+        )
     }
 
     // Add some participants
