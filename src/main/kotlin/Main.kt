@@ -20,9 +20,11 @@ fun main() {
             Int::class.javaPrimitiveType
         )
 
-        val result = method.invoke(scalaObject, venuesList, eventsList, 40)
+        val result = method.invoke(scalaObject, venuesList, eventsList, 99)
 
         println("\nEarliest suitable venue from SlotFinder: $result")
+        println(venuesList)
+        println(eventsList)
 
     } catch (e: Exception) {
         e.printStackTrace()

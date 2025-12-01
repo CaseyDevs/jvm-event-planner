@@ -146,6 +146,33 @@ class JdbcEventRepository(
         return updatedEvent
     }
 
+    fun addParticipantToEvent(eventId: Long, participantId: Long): Boolean {
+        // 1. Event ve participant gerçekten var mı, kapasite dolu mu vs. kontrol edelim
+        val event = findById(eventId) ?: return false
+        val participant = participantRepository.findById(participantId) ?: return false
+
+        // Domain logic'i kullanalım: kapasite doluysa ekleme.
+        if (!event.addParticipant(participant)) {
+            // capacity dolu -> eklemedik
+            return false
+        }
+
+        // 2. DB'ye yaz: event_participants tablosuna kaydet
+        val sql = """
+            INSERT INTO event_participants (event_id, participant_id)
+            VALUES (?, ?)
+        """.trimIndent()
+
+        Database.getConnection().use { conn ->
+            conn.prepareStatement(sql).use { ps ->
+                ps.setLong(1, eventId)
+                ps.setLong(2, participantId)
+                ps.executeUpdate()
+            }
+        }
+
+        return true
+    }
 
     override fun findById(id: Long): Event? {
         val sql = """

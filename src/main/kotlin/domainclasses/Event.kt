@@ -13,13 +13,8 @@ class Event(
     private val participants: MutableList<Participant> = mutableListOf()
 
     fun addParticipant(participant: Participant): Boolean {
-        val capacity = venue?.capacity ?: Int.MAX_VALUE  // No venue? No capacity limit yet.
-        return if (participants.size < capacity) {
-            participants.add(participant)
-            true
-        } else {
-            false
-        }
+        participants.add(participant)
+        return true
     }
 
     fun getParticipants(): List<Participant> = participants.toList()
@@ -30,7 +25,6 @@ class Event(
 
     override fun toString(): String {
         val venueName = venue?.name ?: "UNASSIGNED"
-        val capacity = venue?.capacity ?: "?"
-        return "$name ($eventType) at $venueName on $eventDate | participants: ${participants.size}/$capacity"
+        return "$name ($eventType) at $venueName on $eventDate | participants: ${participants.size}"
     }
 }
