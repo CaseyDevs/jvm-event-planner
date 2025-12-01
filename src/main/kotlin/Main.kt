@@ -1,3 +1,5 @@
+import java.time.LocalDate
+
 fun main() {
 
     // Initialise repositories
@@ -17,10 +19,11 @@ fun main() {
             "findFirstAvailableVenue",
             List::class.java,
             List::class.java,
+            LocalDate::class.java,
             Int::class.javaPrimitiveType
         )
 
-        val result = method.invoke(scalaObject, venuesList, eventsList, 99)
+        val result = method.invoke(scalaObject, venuesList, eventsList, LocalDate.now().plusDays(2), 99)
 
         println("\nEarliest suitable venue from SlotFinder: $result")
         println(venuesList)

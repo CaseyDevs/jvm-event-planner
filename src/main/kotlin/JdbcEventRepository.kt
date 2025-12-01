@@ -21,8 +21,8 @@ class JdbcEventRepository(
 
     private fun insert(event: Event): Event {
         val sql = """
-            INSERT INTO events (event_name, event_type, eventDate, venue_id)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO events (event_name, event_type, eventDate, venue_id, capacity)
+            VALUES (?, ?, ?, ?, ?)
         """.trimIndent()
 
         val eventId: Long
@@ -41,6 +41,8 @@ class JdbcEventRepository(
                 } else {
                     ps.setNull(4, java.sql.Types.INTEGER)
                 }
+
+                ps.setInt(5, event.capacity)
 
                 ps.executeUpdate()
 
@@ -77,6 +79,7 @@ class JdbcEventRepository(
             eventType = event.eventType,
             eventDate = event.eventDate,
             venue = event.venue,   // may be null
+            capacity = event.capacity,
             id = eventId
         )
 
@@ -88,7 +91,7 @@ class JdbcEventRepository(
     private fun update(event: Event): Event {
         val sql = """
             UPDATE events
-            SET event_name = ?, event_type = ?, eventDate = ?, venue_id = ?
+            SET event_name = ?, event_type = ?, eventDate = ?, venue_id = ?, capacity = ?
             WHERE id = ?
         """.trimIndent()
 
@@ -108,6 +111,7 @@ class JdbcEventRepository(
                 }
 
                 ps.setLong(5, event.id!!)
+                ps.setInt(6, event.capacity)
                 ps.executeUpdate()
             }
 
@@ -139,7 +143,8 @@ class JdbcEventRepository(
             eventType = event.eventType,
             eventDate = event.eventDate,
             venue = event.venue,   // may be null
-            id = event.id
+            id = event.id,
+            capacity = event.capacity
         )
         event.getParticipants().forEach { updatedEvent.addParticipant(it) }
 
@@ -176,7 +181,7 @@ class JdbcEventRepository(
 
     override fun findById(id: Long): Event? {
         val sql = """
-            SELECT id, event_name, event_type, eventDate, venue_id
+            SELECT id, event_name, event_type, eventDate, venue_id, capacity
             FROM events
             WHERE id = ?
         """.trimIndent()
@@ -201,7 +206,8 @@ class JdbcEventRepository(
                         eventType = rs.getString("event_type"),
                         eventDate = LocalDate.parse(rs.getString("eventDate")),
                         venue = venue,
-                        id = eventId
+                        id = eventId,
+                        capacity = rs.getInt("capacity")
                     )
 
                     // Load participants

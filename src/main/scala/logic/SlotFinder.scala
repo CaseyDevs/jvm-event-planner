@@ -18,13 +18,12 @@ object SlotFinder {
   def findFirstAvailableVenue(
                                 venues: java.util.List[Venue],
                                 existingEvents: java.util.List[Event],
+                                date: LocalDate,
                                 requiredCapacity: Int
                              ): Option[Venue] = {
 
     val venueList = venues.asScala.toList
     val eventList = existingEvents.asScala.toList
-
-    val searchStartDate = LocalDate.now()
 
     val availableVenues = venueList.filter { venue =>
       val hasConflict = eventList.exists { e =>
@@ -32,7 +31,7 @@ object SlotFinder {
           e.getVenue != null &&
           e.getEventDate != null &&
           e.getVenue == venue &&
-          e.getEventDate.isEqual(searchStartDate)
+          e.getEventDate.isEqual(date)
       }
       !hasConflict
     }
