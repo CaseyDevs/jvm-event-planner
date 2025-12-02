@@ -216,5 +216,84 @@ class EventPlannerFrame : JFrame("Event Planner") {
 
         return panel
     }
+    // refresh functions
+
+    private fun refreshAll() {
+        refreshVenues()
+        refreshEvents()
+        refreshParticipants()
+    }
+
+    private fun refreshVenues() {
+        val venues = venueRepository.findAll() // gets venues from the database
+
+        venuesModel.rowCount = 0 // resets row count
+
+        // add all venue data to the GUI
+        for (v in venues) {
+            venuesModel.addRow(
+                arrayOf(
+                    v.id ?: "",
+                    v.name,
+                    v.address,
+                    v.capacity
+                )
+            )
+        }
+
+        // update venue combo in event form (this part of the code was AI generated)
+        if (this::venueCombo.isInitialized) {
+            val comboModel = DefaultComboBoxModel<Venue>()
+            venues.forEach { comboModel.addElement(it) }
+            venueCombo.model = comboModel
+        }
+    }
+
+    private fun refreshEvents() {
+        val events = eventRepository.findAll()
+
+        eventsModel.rowCount = 0
+        for (e in events) {
+            eventsModel.addRow(
+                arrayOf(
+                    e.id ?: "",
+                    e.name,
+                    e.eventType,
+                    e.eventDate.toString(),
+                    e.venue?.name ?: "UNASSIGNED",
+                    e.capacity,
+                    e.getParticipants().size
+                )
+            )
+        }
+
+        // Update event combo in participants tab
+        if (this::eventCombo.isInitialized) {
+            val comboModel = DefaultComboBoxModel<Event>()
+            events.forEach { comboModel.addElement(it) }
+            eventCombo.model = comboModel
+        }
+    }
+
+    private fun refreshParticipants() {
+        val participants = participantRepository.findAll()
+
+        participantsModel.rowCount = 0
+        for (p in participants) {
+            participantsModel.addRow(
+                arrayOf(
+                    p.id ?: "",
+                    p.name
+                )
+            )
+        }
+
+        // Update participant combo in participants tab
+        if (this::participantCombo.isInitialized) {
+            val comboModel = DefaultComboBoxModel<Participant>()
+            participants.forEach { comboModel.addElement(it) }
+            participantCombo.model = comboModel
+        }
+    }
 
 }
