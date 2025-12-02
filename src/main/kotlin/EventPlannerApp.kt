@@ -4,6 +4,7 @@ import domainclasses.Venue
 import java.awt.BorderLayout
 import java.awt.FlowLayout
 import java.awt.GridLayout
+import java.time.LocalDate
 import javax.swing.*
 import javax.swing.table.DefaultTableModel
 
@@ -64,7 +65,8 @@ class EventPlannerFrame : JFrame("Event Planner") {
 
         contentPane.add(tabs, BorderLayout.CENTER)
 
-
+        // load initial data from database
+        refreshAll()
     }
     // Panels
 
@@ -293,6 +295,188 @@ class EventPlannerFrame : JFrame("Event Planner") {
             val comboModel = DefaultComboBoxModel<Participant>()
             participants.forEach { comboModel.addElement(it) }
             participantCombo.model = comboModel
+        }
+    }
+    // form actions
+
+    // add user input venue data to database
+    private fun saveVenueFromForm() {
+        val name = venueNameField.text.trim()
+        val address = venueAddressField.text.trim()
+        val capacityStr = venueCapacityField.text.trim()
+
+        // Data validation for inputs
+        if (name.isEmpty() || address.isEmpty() || capacityStr.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Please fill all venue fields.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        // try cast capacity to number
+        val capacity = try {
+            capacityStr.toInt()
+
+            // throw error if capacity is not a number
+        } catch (e: NumberFormatException) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Capacity must be a number.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        // save venues to database
+        try {
+            val venue = Venue(name, address, capacity)
+            venueRepository.save(venue)
+            JOptionPane.showMessageDialog(this, "Venue saved.", "Success", JOptionPane.INFORMATION_MESSAGE)
+
+            venueNameField.text = ""
+            venueAddressField.text = ""
+            venueCapacityField.text = ""
+
+            refreshVenues()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            JOptionPane.showMessageDialog(this, "Error saving venue: ${e.message}", "Error", JOptionPane.ERROR_MESSAGE)
+        }
+    }
+
+    private fun saveEventFromForm() {
+        val name = eventNameField.text.trim()
+        val type = eventTypeField.text.trim()
+        val dateStr = eventDateField.text.trim()
+        val capacityStr = eventCapacityField.text.trim()
+
+        // data validation
+        if (name.isEmpty() || type.isEmpty() || dateStr.isEmpty() || capacityStr.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Please fill all event fields.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        // check date is correct format
+        val date = try {
+            LocalDate.parse(dateStr)
+        } catch (e: Exception) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Invalid date format. Use yyyy-MM-dd.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        val capacity = try {
+            capacityStr.toInt()
+        } catch (e: NumberFormatException) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Capacity must be a number.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        val selectedVenue = venueCombo.selectedItem as? Venue
+
+        // create new event
+        try {
+            val event = Event(
+                name = name,
+                eventType = type,
+                eventDate = date,
+                capacity = capacity,
+                venue = selectedVenue
+            )
+
+            eventRepository.save(event)
+            JOptionPane.showMessageDialog(this, "Event saved.", "Success", JOptionPane.INFORMATION_MESSAGE)
+
+            eventNameField.text = ""
+            eventTypeField.text = ""
+            eventDateField.text = ""
+            eventCapacityField.text = ""
+
+            refreshEvents()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            JOptionPane.showMessageDialog(this, "Error saving event: ${e.message}", "Error", JOptionPane.ERROR_MESSAGE)
+        }
+    }
+
+    private fun saveParticipantFromForm() {
+        val name = participantNameField.text.trim()
+        if (name.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Please enter a participant name.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        try {
+            val p = Participant(name)
+            participantRepository.save(p)
+            JOptionPane.showMessageDialog(this, "Participant saved.", "Success", JOptionPane.INFORMATION_MESSAGE)
+
+            participantNameField.text = ""
+            refreshParticipants()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            JOptionPane.showMessageDialog(this, "Error saving participant: ${e.message}", "Error", JOptionPane.ERROR_MESSAGE)
+        }
+    }
+
+    private fun registerParticipantToEvent() {
+        val event = eventCombo.selectedItem as? Event
+        val participant = participantCombo.selectedItem as? Participant
+
+        if (event == null || participant == null) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Please select both an event and a participant.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        try {
+            val success = eventRepository.addParticipantToEvent(event.id!!, participant.id!!)
+            if (success) {
+                JOptionPane.showMessageDialog(this, "Participant added to event.", "Success", JOptionPane.INFORMATION_MESSAGE)
+            } else {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Could not add participant. Event may be full.",
+                    "Info",
+                    JOptionPane.INFORMATION_MESSAGE
+                )
+            }
+            refreshEvents()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            JOptionPane.showMessageDialog(
+                this,
+                "Error registering participant: ${e.message}",
+                "Error",
+                JOptionPane.ERROR_MESSAGE
+            )
         }
     }
 
