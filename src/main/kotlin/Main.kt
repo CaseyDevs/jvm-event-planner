@@ -9,14 +9,14 @@ fun main() {
     val eventRepository = JdbcEventRepository(participantRepository, venueRepository)
 
     try {
-        val scalaClass = Class.forName("logic.SlotFinder$")
-        val scalaObject = scalaClass.getField("MODULE$").get(null)
+        val slotFinderScalaClass = Class.forName("logic.SlotFinder$")
+        val slotFinderScalaObject = slotFinderScalaClass.getField("MODULE$").get(null)
 
         // Load from DB
         val venuesList = venueRepository.findAll()
         val eventsList = eventRepository.findAll()
 
-        val method = scalaClass.getMethod(
+        val firstAvailableVenueMethod = slotFinderScalaClass.getMethod(
             "findFirstAvailableVenue",
             List::class.java,
             List::class.java,
@@ -24,11 +24,9 @@ fun main() {
             Int::class.javaPrimitiveType
         )
 
-        val result = method.invoke(scalaObject, venuesList, eventsList, LocalDate.now().plusDays(2), 99)
+        val result = firstAvailableVenueMethod.invoke(slotFinderScalaObject, venuesList, eventsList, LocalDate.now().plusDays(2), 40)
 
         println("\nEarliest suitable venue from SlotFinder: $result")
-
-        // ---------- 2) Use existing DB events with no venue instead of generating 50 ----------
 
         // Convert to Kotlin list for filtering
         val allEventsKotlin: List<Event> = eventsList
@@ -39,24 +37,21 @@ fun main() {
         val alreadyScheduledEvents: List<Event> =
             allEventsKotlin.filter { it.venue != null }
 
-        // If you really want to enforce "exactly 50", you can check size here
+        val organiserClass = Class.forName("logic.ScheduleOrganiser$")
+        val organiserObject = organiserClass.getField("MODULE$").get(null)
 
-        // ---------- 3) Call scheduleOrginser with those ----------
-
-        val scheduleMethod = scalaClass.getMethod(
+        val scheduleMethod = organiserClass.getMethod(
             "scheduleOrginser",
             List::class.java, // venues
             List::class.java, // events to schedule
-            List::class.java, // existingVenues
             List::class.java  // existingEvents
         )
 
         val scheduledAny = scheduleMethod.invoke(
-            scalaObject,
-            venuesList,                       // all venues in DB
-            java.util.ArrayList(unscheduledEvents),      // events without venue
-            venuesList,                       // existingVenues (not used in Scala code)
-            java.util.ArrayList(alreadyScheduledEvents)  // events that already have venues
+            organiserObject,
+            venuesList,
+            java.util.ArrayList(unscheduledEvents),
+            java.util.ArrayList(alreadyScheduledEvents)
         )
 
         @Suppress("UNCHECKED_CAST")
@@ -67,7 +62,6 @@ fun main() {
             println(e) // should show assigned venue in toString()
         }
 
-        // ---------- 4) Show events that could NOT be scheduled ----------
 
         // These are the ones we tried to schedule (unscheduledEvents),
         // minus the ones the Scala code successfully scheduled (scheduledEvents).
@@ -76,7 +70,7 @@ fun main() {
 
         println("\nCould NOT schedule ${notScheduledEvents.size} events:")
         for (e in notScheduledEvents) {
-            println(e) // venue should still be null
+            println(e)
         }
 
     } catch (e: Exception) {
