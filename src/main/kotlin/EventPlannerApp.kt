@@ -575,7 +575,7 @@ class EventPlannerFrame : JFrame("Event Planner") {
     }
 
     /**
-     * Uses SlotFinder.scheduleOrginser to assign venues to
+     * Uses ScheduleOrganiser.scheduleOrginser to assign venues to
      * all events that currently have no venue.
      */
     private fun runScheduler() {
@@ -596,41 +596,66 @@ class EventPlannerFrame : JFrame("Event Planner") {
                 return
             }
 
-            val scalaClass = Class.forName("logic.SlotFinder$")
-            val scalaObject = scalaClass.getField("MODULE$").get(null)
+            // 1) Use ScheduleOrganiser, not SlotFinder
+            val organiserClass = Class.forName("logic.ScheduleOrganiser$")
+            val organiserObject = organiserClass.getField("MODULE$").get(null)
 
-            val method = scalaClass.getMethod(
+            // 2) Signature: (List[Venue], List[Event], List[Event])
+            val method = organiserClass.getMethod(
                 "scheduleOrginser",
-                java.util.List::class.java,
-                java.util.List::class.java,
-                java.util.List::class.java,
-                java.util.List::class.java
+                java.util.List::class.java, // venues
+                java.util.List::class.java, // events to schedule
+                java.util.List::class.java  // existing events
             )
 
+            // 3) Invoke with 3 arguments
             val scheduledAny = method.invoke(
-                scalaObject,
+                organiserObject,
                 venuesList,
                 java.util.ArrayList(unscheduled),
-                venuesList,
                 java.util.ArrayList(alreadyScheduled)
             )
 
             @Suppress("UNCHECKED_CAST")
             val scheduledEvents = scheduledAny as java.util.List<Event>
 
-            // persist new venue assignments
+            // ---- compute events that could NOT be scheduled ----
+            val notScheduledEvents: List<Event> =
+                unscheduled.filter { it !in scheduledEvents }
+
+            // ---- build a text summary like your println version ----
+            val sb = StringBuilder()
+
+            sb.append("SUGGESTED schedule (no changes saved to DB)\n\n")
+
+            sb.append("Scheduled ${scheduledEvents.size} events (previously without venues):\n")
             for (e in scheduledEvents) {
-                eventRepository.save(e)
+                sb.append(" - ").append(e.toString()).append("\n")
             }
+
+            sb.append("\nCould NOT schedule ${notScheduledEvents.size} events:\n")
+            for (e in notScheduledEvents) {
+                sb.append(" - ").append(e.toString()).append("\n")
+            }
+
+            // ---- show it in a scrollable dialog ----
+            val textArea = JTextArea(sb.toString())
+            textArea.isEditable = false
+            textArea.lineWrap = true
+            textArea.wrapStyleWord = true
+
+            val scrollPane = JScrollPane(textArea)
+            scrollPane.preferredSize = java.awt.Dimension(600, 300)
 
             JOptionPane.showMessageDialog(
                 this,
-                "Scheduled ${scheduledEvents.size} events.",
-                "Scheduler",
+                scrollPane,
+                "Scheduler (preview only)",
                 JOptionPane.INFORMATION_MESSAGE
             )
 
-            refreshEvents()
+            // NOTE: no eventRepository.save(...) and no refreshEvents()
+
         } catch (e: Exception) {
             e.printStackTrace()
             JOptionPane.showMessageDialog(
