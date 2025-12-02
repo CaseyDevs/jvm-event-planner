@@ -120,11 +120,17 @@ class EventPlannerFrame : JFrame("Event Planner") {
         scroll.border = BorderFactory.createTitledBorder("Events in database")
         panel.add(scroll, BorderLayout.CENTER)
 
-        // scheduler button
+        // bottom controls: scheduler + manual assign
         val bottomPanel = JPanel(FlowLayout(FlowLayout.LEFT))
+
         val scheduleButton = JButton("Auto-schedule events without venue")
         scheduleButton.addActionListener { runScheduler() }
         bottomPanel.add(scheduleButton)
+
+        // manual venue assignment button
+        val assignButton = JButton("Assign selected venue to selected event")
+        assignButton.addActionListener { assignVenueToSelectedEvent() }
+        bottomPanel.add(assignButton)
 
         panel.add(bottomPanel, BorderLayout.SOUTH)
 
@@ -596,11 +602,9 @@ class EventPlannerFrame : JFrame("Event Planner") {
                 return
             }
 
-            // 1) Use ScheduleOrganiser, not SlotFinder
             val organiserClass = Class.forName("logic.ScheduleOrganiser$")
             val organiserObject = organiserClass.getField("MODULE$").get(null)
 
-            // 2) Signature: (List[Venue], List[Event], List[Event])
             val method = organiserClass.getMethod(
                 "scheduleOrginser",
                 java.util.List::class.java, // venues
@@ -608,7 +612,6 @@ class EventPlannerFrame : JFrame("Event Planner") {
                 java.util.List::class.java  // existing events
             )
 
-            // 3) Invoke with 3 arguments
             val scheduledAny = method.invoke(
                 organiserObject,
                 venuesList,
@@ -619,11 +622,11 @@ class EventPlannerFrame : JFrame("Event Planner") {
             @Suppress("UNCHECKED_CAST")
             val scheduledEvents = scheduledAny as java.util.List<Event>
 
-            // ---- compute events that could NOT be scheduled ----
+            // Compute events that could NOT be scheduled
             val notScheduledEvents: List<Event> =
                 unscheduled.filter { it !in scheduledEvents }
 
-            // ---- build a text summary like your println version ----
+            // Build a text summary like your println version
             val sb = StringBuilder()
 
             sb.append("SUGGESTED schedule (no changes saved to DB)\n\n")
@@ -638,7 +641,7 @@ class EventPlannerFrame : JFrame("Event Planner") {
                 sb.append(" - ").append(e.toString()).append("\n")
             }
 
-            // ---- show it in a scrollable dialog ----
+            // Show it in a scrollable dialog
             val textArea = JTextArea(sb.toString())
             textArea.isEditable = false
             textArea.lineWrap = true
@@ -654,8 +657,6 @@ class EventPlannerFrame : JFrame("Event Planner") {
                 JOptionPane.INFORMATION_MESSAGE
             )
 
-            // NOTE: no eventRepository.save(...) and no refreshEvents()
-
         } catch (e: Exception) {
             e.printStackTrace()
             JOptionPane.showMessageDialog(
@@ -666,12 +667,88 @@ class EventPlannerFrame : JFrame("Event Planner") {
             )
         }
     }
-}
 
-// Entry point for the GUI
+    private fun assignVenueToSelectedEvent() {
+        // 1. Ensure an event row is selected
+        val selectedRow = eventsTable.selectedRow
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Please select an event in the table first.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
 
-fun main() {
-    SwingUtilities.invokeLater {
-        EventPlannerFrame().isVisible = true
+        // 2. Read event ID from column 0
+        val idValue = eventsModel.getValueAt(selectedRow, 0)
+        val eventId: Long = when (idValue) {
+            is Long -> idValue
+            is Int -> idValue.toLong()
+            is String -> idValue.toLongOrNull() ?: run {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Selected event has no valid ID.",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                )
+                return
+            }
+            else -> {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Selected event has no valid ID.",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                )
+                return
+            }
+        }
+
+        // 3. Get venue from combo
+        val selectedVenue = venueCombo.selectedItem as? Venue
+        if (selectedVenue == null || selectedVenue.id == null) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Please select a venue in the Venue dropdown (and make sure it is saved).",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        try {
+            // 4. Call repository method
+            val success = eventRepository.assignVenueToEvent(eventId, selectedVenue.id!!)
+
+            if (success) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Venue '${selectedVenue.name}' assigned to event (ID $eventId).",
+                    "Success",
+                    JOptionPane.INFORMATION_MESSAGE
+                )
+                // Refresh table so the updated venue name is visible
+                refreshEvents()
+            } else {
+                // This is where capacity / clash rules in the repo method show up for the user
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Could not assign venue. It may be too small or already booked on that date.",
+                    "Info",
+                    JOptionPane.INFORMATION_MESSAGE
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            JOptionPane.showMessageDialog(
+                this,
+                "Error assigning venue: ${e.message}",
+                "Error",
+                JOptionPane.ERROR_MESSAGE
+            )
+        }
     }
 }
+

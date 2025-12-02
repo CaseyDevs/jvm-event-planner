@@ -1,5 +1,6 @@
 import java.time.LocalDate
 import domainclasses.Event
+import javax.swing.SwingUtilities
 
 fun main() {
 
@@ -24,7 +25,7 @@ fun main() {
             Int::class.javaPrimitiveType
         )
 
-        val result = firstAvailableVenueMethod.invoke(slotFinderScalaObject, venuesList, eventsList, LocalDate.now().plusDays(2), 40)
+        val result = firstAvailableVenueMethod.invoke(slotFinderScalaObject, venuesList, eventsList, LocalDate.of(2025, 12, 18), 10)
 
         println("\nEarliest suitable venue from SlotFinder: $result")
 
@@ -76,5 +77,9 @@ fun main() {
     } catch (e: Exception) {
         e.printStackTrace()
         println("Could not call Scala logic: ${e.message}")
+    }
+
+    SwingUtilities.invokeLater {
+        EventPlannerFrame().isVisible = true
     }
 }

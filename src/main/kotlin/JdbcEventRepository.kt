@@ -179,6 +179,57 @@ class JdbcEventRepository(
         return true
     }
 
+    fun assignVenueToEvent(eventId: Long, venueId: Long): Boolean {
+        val event = findById(eventId) ?: return false
+        val venue = venueRepository.findById(venueId) ?: return false
+
+        // Do not assign a venue that is too small for the event capacity
+        if (event.capacity > venue.capacity) {
+            return false
+        }
+
+        // Check if this venue is already booked on that date
+        val clashSql = """
+        SELECT COUNT(*) AS cnt
+        FROM events
+        WHERE venue_id = ?
+          AND eventDate = ?
+          AND id <> ?
+    """.trimIndent()
+
+        Database.getConnection().use { conn ->
+            // Check for clashes
+            conn.prepareStatement(clashSql).use { ps ->
+                ps.setLong(1, venueId)
+                ps.setString(2, event.eventDate.toString())
+                ps.setLong(3, eventId)
+
+                ps.executeQuery().use { rs ->
+                    if (rs.next() && rs.getInt("cnt") > 0) {
+                        return false
+                    }
+                }
+            }
+
+            val updateSql = """
+            UPDATE events
+            SET venue_id = ?
+            WHERE id = ?
+        """.trimIndent()
+
+            conn.prepareStatement(updateSql).use { ps ->
+                ps.setLong(1, venueId)
+                ps.setLong(2, eventId)
+                val updated = ps.executeUpdate()
+                if (updated == 0) return false
+            }
+        }
+
+        event.venue = venue
+
+        return true
+    }
+
     override fun findById(id: Long): Event? {
         val sql = """
             SELECT id, event_name, event_type, eventDate, venue_id, capacity

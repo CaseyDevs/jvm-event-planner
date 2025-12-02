@@ -96,6 +96,7 @@ fun main() {
     // Add some participants
     val allParticipants = participantRepo.findAll()
     val allEvents = eventRepo.findAll()
+    val allVenues = venueRepo.findAll()
 
     // Select random subset: 800 participants & 35 events
     val selectedParticipants = allParticipants.shuffled().take(900)
@@ -105,6 +106,13 @@ fun main() {
         // This for loop randomly selects 800 participants and adds all of them to 35 random events.
         val randomEvent = selectedEvents.random()
         eventRepo.addParticipantToEvent(randomEvent.id!!, participant.id!!)
+    }
+
+    for (event in selectedEvents) {
+        // Assigns a random venue to each of the 80 randomly selected events,
+        // if the venue is big enough for the event capacity and not already booked.
+        val randomVenue = allVenues.random()
+        eventRepo.assignVenueToEvent(event.id!!, randomVenue.id!!)
     }
 
     println("Events saved.")

@@ -26,20 +26,24 @@ object SlotFinder {
     val venueList = venues.asScala.toList
     val eventList = existingEvents.asScala.toList
 
-    val availableVenues = venueList.filter { venue =>
+
+    // Filter out venues that do not have enough capacity
+    val suitableVenues = venueList.filter(v => v != null && v.getCapacity >= requiredCapacity)
+
+    // Filter out venues that have conflicts with existing events
+    val availableVenues = suitableVenues.filter { venue =>
       val hasConflict = eventList.exists { e =>
         e != null &&
           e.getVenue != null &&
           e.getEventDate != null &&
-          e.getVenue == venue &&
+          e.getVenue.getId == venue.getId &&
           e.getEventDate.isEqual(date)
       }
       !hasConflict
     }
 
-    val suitableVenues = availableVenues.filter(v => v != null && v.getCapacity >= requiredCapacity)
-    if (suitableVenues.isEmpty) return None
+    if (availableVenues.isEmpty) return None
 
-    suitableVenues.headOption
+    availableVenues.headOption
   }
 }
