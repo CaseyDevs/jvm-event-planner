@@ -35,19 +35,19 @@ class EventPlannerFrame : JFrame("Event Planner") {
     )
     private val participantsTable = JTable(participantsModel)
 
-    // Event form fields
+    // event form fields
     private lateinit var eventNameField: JTextField
     private lateinit var eventTypeField: JTextField
     private lateinit var eventDateField: JTextField
     private lateinit var eventCapacityField: JTextField
     private lateinit var venueCombo: JComboBox<Venue>
 
-    // Venue form fields
+    // venue form fields
     private lateinit var venueNameField: JTextField
     private lateinit var venueAddressField: JTextField
     private lateinit var venueCapacityField: JTextField
 
-    // Participant form fields & combos
+    // participant form fields & combos
     private lateinit var participantNameField: JTextField
     private lateinit var eventCombo: JComboBox<Event>
     private lateinit var participantCombo: JComboBox<Participant>
@@ -70,11 +70,11 @@ class EventPlannerFrame : JFrame("Event Planner") {
     }
     // Panels
 
-    // Creates events tab layout
+    // creates events tab layout
     private fun buildEventsPanel(): JPanel {
         val panel = JPanel(BorderLayout(5, 5))
 
-        // Form part
+        // form part
         val formPanel = JPanel(GridLayout(0, 2, 5, 5))
         formPanel.border = BorderFactory.createTitledBorder("Create Event")
 
@@ -89,7 +89,7 @@ class EventPlannerFrame : JFrame("Event Planner") {
         findSlotButton.addActionListener { runSlotFinderForCurrentEventFields() }
 
         val saveButton = JButton("Save Event")
-        saveButton.addActionListener { saveEventFromForm() } //I will add these methods later
+        saveButton.addActionListener { saveEventFromForm() }
 
         formPanel.add(JLabel("Name:"))
         formPanel.add(eventNameField)
@@ -115,15 +115,15 @@ class EventPlannerFrame : JFrame("Event Planner") {
 
         panel.add(formPanel, BorderLayout.NORTH)
 
-        // Table part
+        // table part
         val scroll = JScrollPane(eventsTable)
         scroll.border = BorderFactory.createTitledBorder("Events in database")
         panel.add(scroll, BorderLayout.CENTER)
 
-        // Scheduler button
+        // scheduler button
         val bottomPanel = JPanel(FlowLayout(FlowLayout.LEFT))
         val scheduleButton = JButton("Auto-schedule events without venue")
-        scheduleButton.addActionListener { runScheduler() } // will add in later
+        scheduleButton.addActionListener { runScheduler() }
         bottomPanel.add(scheduleButton)
 
         panel.add(bottomPanel, BorderLayout.SOUTH)
@@ -131,7 +131,7 @@ class EventPlannerFrame : JFrame("Event Planner") {
         return panel
     }
 
-    // creates venues tab layout, which is similar to events panel
+    // create venues tab layout, which is similar to events panel
     private fun buildVenuesPanel(): JPanel {
         val panel = JPanel(BorderLayout(5, 5))
 
@@ -143,7 +143,7 @@ class EventPlannerFrame : JFrame("Event Planner") {
         venueCapacityField = JTextField(5)
 
         val saveButton = JButton("Save Venue")
-        saveButton.addActionListener { saveVenueFromForm() } // will add in later
+        saveButton.addActionListener { saveVenueFromForm() }
 
         formPanel.add(JLabel("Name:"))
         formPanel.add(venueNameField)
@@ -166,17 +166,17 @@ class EventPlannerFrame : JFrame("Event Planner") {
         return panel
     }
 
-    // creates participants panel
+    // create participants panel
     private fun buildParticipantsPanel(): JPanel {
         val panel = JPanel(BorderLayout(5, 5))
 
-        // Create participant
+        // create participant
         val topPanel = JPanel(GridLayout(0, 2, 5, 5))
         topPanel.border = BorderFactory.createTitledBorder("Create Participant")
 
         participantNameField = JTextField(20)
         val saveButton = JButton("Save Participant")
-        saveButton.addActionListener { saveParticipantFromForm() } // will add in later
+        saveButton.addActionListener { saveParticipantFromForm() }
 
         topPanel.add(JLabel("Name:"))
         topPanel.add(participantNameField)
@@ -218,7 +218,8 @@ class EventPlannerFrame : JFrame("Event Planner") {
 
         return panel
     }
-    // refresh functions
+
+    // Refresh functions
 
     private fun refreshAll() {
         refreshVenues()
@@ -269,7 +270,7 @@ class EventPlannerFrame : JFrame("Event Planner") {
             )
         }
 
-        // Update event combo in participants tab
+        // update event combo in participants tab
         if (this::eventCombo.isInitialized) {
             val comboModel = DefaultComboBoxModel<Event>()
             events.forEach { comboModel.addElement(it) }
@@ -290,14 +291,14 @@ class EventPlannerFrame : JFrame("Event Planner") {
             )
         }
 
-        // Update participant combo in participants tab
+        // update participant combo in participants tab
         if (this::participantCombo.isInitialized) {
             val comboModel = DefaultComboBoxModel<Participant>()
             participants.forEach { comboModel.addElement(it) }
             participantCombo.model = comboModel
         }
     }
-    // form actions
+    // Form actions
 
     // add user input venue data to database
     private fun saveVenueFromForm() {
@@ -305,7 +306,7 @@ class EventPlannerFrame : JFrame("Event Planner") {
         val address = venueAddressField.text.trim()
         val capacityStr = venueCapacityField.text.trim()
 
-        // Data validation for inputs
+        // data validation for inputs
         if (name.isEmpty() || address.isEmpty() || capacityStr.isEmpty()) {
             JOptionPane.showMessageDialog(
                 this,
@@ -480,4 +481,172 @@ class EventPlannerFrame : JFrame("Event Planner") {
         }
     }
 
+    // Scala Integration
+
+    /**
+     * Uses SlotFinder.findFirstAvailableVenue to suggest a venue
+     * based on the date + capacity entered in the event form.
+     */
+    private fun runSlotFinderForCurrentEventFields() {
+        val dateStr = eventDateField.text.trim()
+        val capacityStr = eventCapacityField.text.trim()
+
+        val date = try {
+            LocalDate.parse(dateStr)
+        } catch (e: Exception) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Enter a valid date first (yyyy-MM-dd).",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        val capacity = try {
+            capacityStr.toInt()
+        } catch (e: NumberFormatException) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Enter a numeric capacity first.",
+                "Validation",
+                JOptionPane.WARNING_MESSAGE
+            )
+            return
+        }
+
+        try {
+            val venuesList = venueRepository.findAll()
+            val eventsList = eventRepository.findAll()
+
+            // get scala class and object as kotlin does not recognise it
+            val scalaClass = Class.forName("logic.SlotFinder$")
+            val scalaObject = scalaClass.getField("MODULE$").get(null)
+
+            val method = scalaClass.getMethod(
+                "findFirstAvailableVenue",
+                java.util.List::class.java,
+                java.util.List::class.java,
+                LocalDate::class.java,
+                Int::class.javaPrimitiveType
+            )
+
+            val result = method.invoke(scalaObject, venuesList, eventsList, date, capacity)
+                ?: run {
+                    JOptionPane.showMessageDialog(
+                        this,
+                        "No venue found.",
+                        "Slot Finder",
+                        JOptionPane.INFORMATION_MESSAGE
+                    )
+                    return
+                }
+
+            // result is scala.Option[Venue]
+            val isEmpty = result.javaClass.getMethod("isEmpty").invoke(result) as Boolean
+            if (isEmpty) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "No available venue for this date and capacity.",
+                    "Slot Finder",
+                    JOptionPane.INFORMATION_MESSAGE
+                )
+            } else {
+                val getMethod = result.javaClass.getMethod("get")
+                val venue = getMethod.invoke(result) as Venue
+                // select in combo if present
+                venueCombo.selectedItem = venue
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Suggested venue: ${venue.name}",
+                    "Slot Finder",
+                    JOptionPane.INFORMATION_MESSAGE
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            JOptionPane.showMessageDialog(
+                this,
+                "Error calling SlotFinder: ${e.message}",
+                "Error",
+                JOptionPane.ERROR_MESSAGE
+            )
+        }
+    }
+
+    /**
+     * Uses SlotFinder.scheduleOrginser to assign venues to
+     * all events that currently have no venue.
+     */
+    private fun runScheduler() {
+        try {
+            val venuesList = venueRepository.findAll()
+            val allEvents = eventRepository.findAll()
+
+            val unscheduled = allEvents.filter { it.venue == null }
+            val alreadyScheduled = allEvents.filter { it.venue != null }
+
+            if (unscheduled.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "All events already have a venue.",
+                    "Scheduler",
+                    JOptionPane.INFORMATION_MESSAGE
+                )
+                return
+            }
+
+            val scalaClass = Class.forName("logic.SlotFinder$")
+            val scalaObject = scalaClass.getField("MODULE$").get(null)
+
+            val method = scalaClass.getMethod(
+                "scheduleOrginser",
+                java.util.List::class.java,
+                java.util.List::class.java,
+                java.util.List::class.java,
+                java.util.List::class.java
+            )
+
+            val scheduledAny = method.invoke(
+                scalaObject,
+                venuesList,
+                java.util.ArrayList(unscheduled),
+                venuesList,
+                java.util.ArrayList(alreadyScheduled)
+            )
+
+            @Suppress("UNCHECKED_CAST")
+            val scheduledEvents = scheduledAny as java.util.List<Event>
+
+            // persist new venue assignments
+            for (e in scheduledEvents) {
+                eventRepository.save(e)
+            }
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Scheduled ${scheduledEvents.size} events.",
+                "Scheduler",
+                JOptionPane.INFORMATION_MESSAGE
+            )
+
+            refreshEvents()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            JOptionPane.showMessageDialog(
+                this,
+                "Error running scheduler: ${e.message}",
+                "Error",
+                JOptionPane.ERROR_MESSAGE
+            )
+        }
+    }
+}
+
+// Entry point for the GUI
+
+fun main() {
+    SwingUtilities.invokeLater {
+        EventPlannerFrame().isVisible = true
+    }
 }
