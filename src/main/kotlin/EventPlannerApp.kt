@@ -2,6 +2,8 @@ import domainclasses.Event
 import domainclasses.Participant
 import domainclasses.Venue
 import java.awt.BorderLayout
+import java.awt.FlowLayout
+import java.awt.GridLayout
 import javax.swing.*
 import javax.swing.table.DefaultTableModel
 
@@ -56,12 +58,163 @@ class EventPlannerFrame : JFrame("Event Planner") {
         setLocationRelativeTo(null)
 
         val tabs = JTabbedPane()
-        tabs.addTab("Events")
-        tabs.addTab("Venues")
-        tabs.addTab("Participants")
+        tabs.addTab("Events", buildEventsPanel())
+        tabs.addTab("Venues", buildVenuesPanel())
+        tabs.addTab("Participants", buildParticipantsPanel())
 
         contentPane.add(tabs, BorderLayout.CENTER)
 
 
     }
+    // Panels
+
+    // Creates events tab layout
+    private fun buildEventsPanel(): JPanel {
+        val panel = JPanel(BorderLayout(5, 5))
+
+        // Form part
+        val formPanel = JPanel(GridLayout(0, 2, 5, 5))
+        formPanel.border = BorderFactory.createTitledBorder("Create Event")
+
+        eventNameField = JTextField(20)
+        eventTypeField = JTextField(20)
+        eventDateField = JTextField(10)
+        eventCapacityField = JTextField(5)
+        venueCombo = JComboBox()
+
+        // add all components to event panel
+        val findSlotButton = JButton("Find venue with SlotFinder")
+        findSlotButton.addActionListener { runSlotFinderForCurrentEventFields() }
+
+        val saveButton = JButton("Save Event")
+        saveButton.addActionListener { saveEventFromForm() } //I will add these methods later
+
+        formPanel.add(JLabel("Name:"))
+        formPanel.add(eventNameField)
+
+        formPanel.add(JLabel("Type:"))
+        formPanel.add(eventTypeField)
+
+        formPanel.add(JLabel("Date (yyyy-MM-dd):"))
+        formPanel.add(eventDateField)
+
+        formPanel.add(JLabel("Capacity:"))
+        formPanel.add(eventCapacityField)
+
+        formPanel.add(JLabel("Venue (optional):"))
+        formPanel.add(venueCombo)
+
+        val buttonRow = JPanel(FlowLayout(FlowLayout.LEFT))
+        buttonRow.add(saveButton)
+        buttonRow.add(findSlotButton)
+
+        formPanel.add(JLabel())
+        formPanel.add(buttonRow)
+
+        panel.add(formPanel, BorderLayout.NORTH)
+
+        // Table part
+        val scroll = JScrollPane(eventsTable)
+        scroll.border = BorderFactory.createTitledBorder("Events in database")
+        panel.add(scroll, BorderLayout.CENTER)
+
+        // Scheduler button
+        val bottomPanel = JPanel(FlowLayout(FlowLayout.LEFT))
+        val scheduleButton = JButton("Auto-schedule events without venue")
+        scheduleButton.addActionListener { runScheduler() } // will add in later
+        bottomPanel.add(scheduleButton)
+
+        panel.add(bottomPanel, BorderLayout.SOUTH)
+
+        return panel
+    }
+
+    // creates venues tab layout, which is similar to events panel
+    private fun buildVenuesPanel(): JPanel {
+        val panel = JPanel(BorderLayout(5, 5))
+
+        val formPanel = JPanel(GridLayout(0, 2, 5, 5))
+        formPanel.border = BorderFactory.createTitledBorder("Create Venue")
+
+        venueNameField = JTextField(20)
+        venueAddressField = JTextField(20)
+        venueCapacityField = JTextField(5)
+
+        val saveButton = JButton("Save Venue")
+        saveButton.addActionListener { saveVenueFromForm() } // will add in later
+
+        formPanel.add(JLabel("Name:"))
+        formPanel.add(venueNameField)
+
+        formPanel.add(JLabel("Address / Location:"))
+        formPanel.add(venueAddressField)
+
+        formPanel.add(JLabel("Capacity:"))
+        formPanel.add(venueCapacityField)
+
+        formPanel.add(JLabel())
+        formPanel.add(saveButton)
+
+        panel.add(formPanel, BorderLayout.NORTH)
+
+        val scroll = JScrollPane(venuesTable)
+        scroll.border = BorderFactory.createTitledBorder("Venues in database")
+        panel.add(scroll, BorderLayout.CENTER)
+
+        return panel
+    }
+
+    // creates participants panel
+    private fun buildParticipantsPanel(): JPanel {
+        val panel = JPanel(BorderLayout(5, 5))
+
+        // Create participant
+        val topPanel = JPanel(GridLayout(0, 2, 5, 5))
+        topPanel.border = BorderFactory.createTitledBorder("Create Participant")
+
+        participantNameField = JTextField(20)
+        val saveButton = JButton("Save Participant")
+        saveButton.addActionListener { saveParticipantFromForm() } // will add in later
+
+        topPanel.add(JLabel("Name:"))
+        topPanel.add(participantNameField)
+
+        topPanel.add(JLabel())
+        topPanel.add(saveButton)
+
+        panel.add(topPanel, BorderLayout.NORTH)
+
+        // tables & registration controls
+        val centerPanel = JPanel(BorderLayout(5, 5))
+
+        val participantsScroll = JScrollPane(participantsTable)
+        participantsScroll.border = BorderFactory.createTitledBorder("Participants in database")
+        centerPanel.add(participantsScroll, BorderLayout.CENTER)
+
+        // registration controls at bottom
+        val registerPanel = JPanel(GridLayout(0, 2, 5, 5))
+        registerPanel.border = BorderFactory.createTitledBorder("Register Participant to Event")
+
+        eventCombo = JComboBox()
+        participantCombo = JComboBox()
+
+        val registerButton = JButton("Add to Event")
+        registerButton.addActionListener { registerParticipantToEvent() }
+
+        registerPanel.add(JLabel("Event:"))
+        registerPanel.add(eventCombo)
+
+        registerPanel.add(JLabel("Participant:"))
+        registerPanel.add(participantCombo)
+
+        registerPanel.add(JLabel())
+        registerPanel.add(registerButton)
+
+        centerPanel.add(registerPanel, BorderLayout.SOUTH)
+
+        panel.add(centerPanel, BorderLayout.CENTER)
+
+        return panel
+    }
+
 }
